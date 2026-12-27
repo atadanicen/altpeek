@@ -1,0 +1,36 @@
+{
+  "manifest_version": 3,
+  "name": "AltPeek",
+  "version": "1.1.0",
+  "description": "Hold Alt to see an element's component and source line. Alt+Click opens it in your editor.",
+  "minimum_chrome_version": "123",
+  "action": {
+    "default_title": "AltPeek",
+    "default_popup": "popup.html",
+    "default_icon": {
+      "16": "icons/icon-16.png",
+      "32": "icons/icon-32.png"
+    }
+  },
+  "content_scripts": [
+    {
+      "matches": [
+        "http://localhost/*",
+        "http://127.0.0.1/*"
+      ],
+      "js": [
+        "parse-stack.js",
+        "source-map.js",
+        "inspector.js"
+      ],
+      "run_at": "document_start",
+      "world": "MAIN"
+    }
+  ],
+  "icons": {
+    "16": "icons/icon-16.png",
+    "32": "icons/icon-32.png",
+    "48": "icons/icon-48.png",
+    "128": "icons/icon-128.png"
+  }
+}
