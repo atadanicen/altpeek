@@ -7,7 +7,7 @@
   "scripts": {
     "test": "bun test ./test",
     "test:e2e": "bun test ./e2e",
-    "package": "mkdir -p dist && cd extension && zip -qr ../dist/altpeek.zip . -x '.*'"
+    "package": "mkdir -p dist && rm -f dist/altpeek.zip && cd extension && zip -qr ../dist/altpeek.zip . -x '.*'"
   },
   "devDependencies": {
     "playwright": "^1.66.1"

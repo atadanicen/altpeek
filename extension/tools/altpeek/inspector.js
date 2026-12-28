@@ -1,6 +1,7 @@
 "use strict";
 
 (() => {
+  const core = globalThis.__peekCore;
   const parseStack = globalThis.__altPeekParseStack;
   const originalPosition = globalThis.__altPeekOriginalPosition;
   const SERVER_FRAME = /^(about|rsc):\/\/React\//;
@@ -9,8 +10,6 @@
 
   let sourceByStack = new WeakMap();
   let sourceMapByChunk = new Map();
-  const pointer = { x: 0, y: 0 };
-  let active = null;
   let box;
   let label;
 
@@ -143,23 +142,20 @@
   }
 
   function hide() {
-    active = null;
     if (box?.isConnected) box.remove();
   }
 
-  async function show(wantParent) {
-    const target = window.next && fiberOf(document.elementFromPoint(pointer.x, pointer.y));
-    if (!target) return hide();
-    if (active?.element === target.element && active.wantParent === wantParent) return;
+  function targetAt(element) {
+    return window.next ? fiberOf(element) : null;
+  }
 
-    const current = { ...target, wantParent };
-    active = current;
+  async function show(selection) {
     if (!box) createOverlay();
     if (!box.isConnected) {
       document.documentElement.append(box);
       box.showPopover();
     }
-    const rect = target.element.getBoundingClientRect();
+    const rect = selection.element.getBoundingClientRect();
     Object.assign(box.style, {
       top: `${rect.top}px`,
       left: `${rect.left}px`,
@@ -168,11 +164,11 @@
     });
     placeLabel("…", rect);
 
-    const text = await findSource(target.fiber, wantParent).then(
+    const text = await findSource(selection.fiber, selection.wantParent).then(
       (source) => (source ? `${source.name} · ${source.file}:${source.line1}` : "No source found"),
       (error) => error.message,
     );
-    if (active === current) placeLabel(text, rect);
+    if (core.currentSelection() === selection) placeLabel(text, rect);
   }
 
   async function openInEditor({ fiber, element, wantParent }) {
@@ -183,53 +179,21 @@
       ...positionFields(source.line1, source.column1 ?? 1),
     });
     const response = await fetch(`/__nextjs_launch-editor?${params}`);
-    if (!response.ok && active?.element === element) {
+    if (!response.ok && core.currentSelection()?.element === element) {
       placeLabel(`Could not open ${source.file} (${response.status})`, element.getBoundingClientRect());
     }
   }
 
+  function press(selection) {
+    openInEditor(selection).catch((error) => console.error("[AltPeek]", error));
+  }
+
   // Turbopack reuses a chunk URL after a hot update, and saving a file in the editor blurs the page first.
-  function onBlur() {
-    hide();
+  function clearCaches() {
     sourceMapByChunk = new Map();
     sourceByStack = new WeakMap();
   }
 
-  function onPointerMove(event) {
-    pointer.x = event.clientX;
-    pointer.y = event.clientY;
-    if (event.altKey) show(event.shiftKey);
-    else if (active) hide();
-  }
-
-  function onKey(event) {
-    if (event.key !== "Alt" && event.key !== "Shift") return;
-    if (event.altKey) show(event.shiftKey);
-    else if (active) hide();
-  }
-
-  function onPress(event) {
-    if (!event.altKey) return;
-    if (event.type === "pointerdown") {
-      pointer.x = event.clientX;
-      pointer.y = event.clientY;
-      show(event.shiftKey);
-    }
-    if (!active) return;
-    event.preventDefault();
-    event.stopImmediatePropagation();
-    // Browsers send no click event for a disabled button, but they do send pointerdown.
-    if (event.type === "pointerdown" && event.button === 0) {
-      openInEditor(active).catch((error) => console.error("[AltPeek]", error));
-    }
-  }
-
-  addEventListener("pointermove", onPointerMove, true);
-  addEventListener("keydown", onKey, true);
-  addEventListener("keyup", onKey, true);
-  addEventListener("blur", onBlur);
-  addEventListener("scroll", hide, true);
-  for (const type of ["pointerdown", "mousedown", "pointerup", "mouseup", "click"]) {
-    addEventListener(type, onPress, true);
-  }
+  addEventListener("blur", clearCaches);
+  core.start({ targetAt, show, press, hide });
 })();

@@ -1,5 +1,5 @@
 import { expect, test } from "bun:test";
-import "../extension/source-map.js";
+import "../extension/tools/altpeek/source-map.js";
 
 const originalPosition = globalThis.__altPeekOriginalPosition;
 const map = { sources: ["a.jsx", "b.jsx"], mappings: "AAAA,IAAIA;;ACCJ,U" };

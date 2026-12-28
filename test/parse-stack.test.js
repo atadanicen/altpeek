@@ -1,5 +1,5 @@
 import { expect, test } from "bun:test";
-import "../extension/parse-stack.js";
+import "../extension/tools/altpeek/parse-stack.js";
 
 const parseStack = globalThis.__altPeekParseStack;
 

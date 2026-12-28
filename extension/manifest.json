@@ -19,9 +19,10 @@
         "http://127.0.0.1/*"
       ],
       "js": [
-        "parse-stack.js",
-        "source-map.js",
-        "inspector.js"
+        "core.js",
+        "tools/altpeek/parse-stack.js",
+        "tools/altpeek/source-map.js",
+        "tools/altpeek/inspector.js"
       ],
       "run_at": "document_start",
       "world": "MAIN"
